@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Fios Router Checkup",
+  "version": "0.1.0",
+  "identifier": "com.dtranllc.g3100-audit",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Fios Router Checkup",
+        "width": 1280,
+        "height": 800,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 ws://127.0.0.1:1420 ws://localhost:1425 ws://127.0.0.1:1425; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "copyright": "Copyright (c) 2026 DTran LLC. All rights reserved.",
+    "category": "Utility",
+    "shortDescription": "Review and document Verizon Fios G3100 router security settings.",
+    "longDescription": "A read-only desktop audit that organizes manual and automated checks for Verizon Fios G3100 firmware, remote administration, port forwarding, DMZ, UPnP, and connection settings.",
+    "homepage": "https://github.com/dtranllc/ai-fios-audit",
+    "license": "UNLICENSED",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/audit-sidecar"
+    ]
+  }
+}

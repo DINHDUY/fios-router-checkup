@@ -1,0 +1,130 @@
+batch_id: "B01"
+completed_tasks:
+  - "T001"
+  - "T002"
+  - "T003"
+  - "T004"
+  - "T005"
+  - "T006"
+  - "T009"
+  - "T011"
+  - "T012"
+  - "T013"
+  - "T014"
+  - "T015"
+  - "T016"
+  - "T017"
+  - "T018"
+  - "T019"
+  - "T020"
+  - "T021"
+  - "T022"
+  - "T023"
+  - "T024"
+  - "T025"
+  - "T026"
+  - "T027"
+  - "T028"
+  - "T029"
+blocked_tasks:
+  - task_id: "T007"
+    reason: "Requires repository macOS Developer ID certificate and password secrets."
+  - task_id: "T008"
+    reason: "Requires Apple ID, app password, team ID, and successful notarization credentials."
+  - task_id: "T010"
+    reason: "Requires a base64-encoded Windows code-signing PFX and its password."
+  - task_id: "T030"
+    reason: "Requires GitHub repository settings verification and signing-secret configuration."
+files_changed:
+  - file: ".github/workflows/ci.yml"
+    change_type: "created"
+  - file: ".github/workflows/release.yml"
+    change_type: "modified"
+  - file: ".github/dependabot.yml"
+    change_type: "created"
+  - file: ".gitignore"
+    change_type: "modified"
+  - file: "package.json"
+    change_type: "modified"
+  - file: "package-lock.json"
+    change_type: "modified"
+  - file: "rust-toolchain.toml"
+    change_type: "created"
+  - file: "scripts/check-versions.mjs"
+    change_type: "created"
+  - file: "tools/pyproject.toml"
+    change_type: "modified"
+  - file: "tools/uv.lock"
+    change_type: "modified"
+  - file: "src-tauri/Cargo.toml"
+    change_type: "modified"
+  - file: "src-tauri/tauri.conf.json"
+    change_type: "modified"
+  - file: "LICENSE"
+    change_type: "created"
+  - file: "SECURITY.md"
+    change_type: "created"
+  - file: "README.md"
+    change_type: "modified"
+  - file: "CONTRIBUTING.md"
+    change_type: "modified"
+  - file: ".github/ISSUE_TEMPLATE"
+    change_type: "created"
+  - file: ".github/pull_request_template.md"
+    change_type: "created"
+upstream_artifacts_consumed:
+  - artifact: ".github/modernize/release-readiness/plan.md"
+  - artifact: ".github/modernize/release-readiness/research.md"
+evidence_mapping:
+  - requirement: "REQ-001"
+    plan_item: "1.1,1.2"
+    output: ".github/workflows/ci.yml,.github/workflows/release.yml"
+  - requirement: "REQ-002"
+    plan_item: "2.1"
+    output: ".github/workflows/release.yml"
+  - requirement: "REQ-003"
+    plan_item: "2.2"
+    output: ".github/workflows/release.yml"
+  - requirement: "REQ-005"
+    plan_item: "1.3"
+    output: "rust-toolchain.toml,tools/uv.lock,.github/dependabot.yml"
+  - requirement: "REQ-007"
+    plan_item: "4.2"
+    output: ".github/workflows/release.yml"
+  - requirement: "REQ-008"
+    plan_item: "4.3"
+    output: ".github/workflows/release.yml"
+protocol_violation: false
+errors: []
+warnings:
+  - severity: HIGH
+    message: "macOS public releases require Developer ID certificate, Apple notarization credentials, and stapling validation secrets."
+  - severity: HIGH
+    message: "Windows public releases require a code-signing PFX and password; the workflow will fail rather than publish unsigned installers."
+  - severity: MEDIUM
+    message: "GitHub repository settings must allow Actions to create and upload draft releases."
+test_results:
+  - command: "npm test"
+    passed: 1
+    failed: 0
+    skipped: 0
+  - command: "make tools-test"
+    passed: 16
+    failed: 0
+    skipped: 0
+  - command: "cargo test"
+    passed: 2
+    failed: 0
+    skipped: 0
+  - command: "cargo check"
+    passed: 1
+    failed: 0
+    skipped: 0
+  - command: "make tools-executable"
+    passed: 1
+    failed: 0
+    skipped: 0
+  - command: "tools/dist/audit-sidecar --help"
+    passed: 1
+    failed: 0
+    skipped: 0

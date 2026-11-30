@@ -1,0 +1,96 @@
+# Tasks-to-Implementation Traceability Checkpoint
+metadata:
+  generated: "2026-11-29"
+  source_tasks: ".github/modernize/release-readiness/plan.md"
+  last_updated: "2026-11-29"
+
+summary:
+  total_tasks: 30
+  completed_tasks: 26
+  in_progress_tasks: 0
+  pending_tasks: 4
+  completion_percentage: 86.7
+
+tasks:
+  - task_id: "T001"
+    status: "completed"
+  - task_id: "T002"
+    status: "completed"
+  - task_id: "T003"
+    status: "completed"
+  - task_id: "T004"
+    status: "completed"
+  - task_id: "T005"
+    status: "completed"
+  - task_id: "T006"
+    status: "completed"
+  - task_id: "T007"
+    status: "pending"
+  - task_id: "T008"
+    status: "pending"
+  - task_id: "T009"
+    status: "completed"
+  - task_id: "T010"
+    status: "pending"
+  - task_id: "T011"
+    status: "completed"
+  - task_id: "T012"
+    status: "completed"
+  - task_id: "T013"
+    status: "completed"
+  - task_id: "T014"
+    status: "completed"
+  - task_id: "T015"
+    status: "completed"
+  - task_id: "T016"
+    status: "completed"
+  - task_id: "T017"
+    status: "completed"
+  - task_id: "T018"
+    status: "completed"
+  - task_id: "T019"
+    status: "completed"
+  - task_id: "T020"
+    status: "completed"
+  - task_id: "T021"
+    status: "completed"
+  - task_id: "T022"
+    status: "completed"
+  - task_id: "T023"
+    status: "completed"
+  - task_id: "T024"
+    status: "completed"
+  - task_id: "T025"
+    status: "completed"
+  - task_id: "T026"
+    status: "completed"
+  - task_id: "T027"
+    status: "completed"
+  - task_id: "T028"
+    status: "completed"
+  - task_id: "T029"
+    status: "completed"
+  - task_id: "T030"
+    status: "pending"
+
+pending_tasks:
+  - task_id: "T007"
+    blocked_by: ["MACOS_CERTIFICATE", "MACOS_CERTIFICATE_PASSWORD", "MACOS_SIGNING_IDENTITY"]
+  - task_id: "T008"
+    blocked_by: ["APPLE_ID", "APPLE_PASSWORD", "APPLE_TEAM_ID"]
+  - task_id: "T010"
+    blocked_by: ["WINDOWS_CERTIFICATE", "WINDOWS_CERTIFICATE_PASSWORD"]
+  - task_id: "T030"
+    blocked_by: ["GitHub repository Actions permissions", "GitHub release settings"]
+
+untracked_changes: []
+validation:
+  passed: false
+  errors: []
+  warnings:
+    - "macOS certificate and notarization credentials are not available in this workspace."
+    - "Windows Authenticode certificate and private key are not available in this workspace."
+    - "GitHub Actions and release settings must be verified on the repository."
+  blocking_issues:
+    - "Public macOS release cannot be signed or notarized until T007 and T008 are configured."
+    - "Public Windows release cannot be Authenticode-signed until T010 is configured."
