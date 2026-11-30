@@ -82,6 +82,22 @@ jobs:
       - name: Run frontend tests
         run: npm test
 
+      - name: Build Intel macOS cryptography with static OpenSSL
+        if: matrix.name == 'macos-x64'
+        shell: bash
+        run: |
+          cd tools
+          export OPENSSL_DIR="$(brew --prefix openssl@3)"
+          export OPENSSL_STATIC=1
+          uv sync --locked --group dev --no-cache \
+            --no-binary-package cryptography --reinstall-package cryptography
+          binding=$(uv run --locked --group dev python -c 'import cryptography.hazmat.bindings._rust as binding; print(binding.__file__)')
+          libraries=$(otool -L "$binding")
+          if grep -Eq '/lib(ssl|crypto)([./]|$)' <<< "$libraries"; then
+            echo "cryptography is dynamically linked to OpenSSL" >&2
+            exit 1
+          fi
+
       - name: Run Python fixture tests
         shell: bash
         run: |

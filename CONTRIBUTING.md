@@ -52,6 +52,10 @@ make build
 
 The installed app does not require a separate Python installation.
 
+The Intel macOS release job builds `cryptography` from source with Homebrew
+OpenSSL linked statically to avoid conflicting OpenSSL libraries in the
+packaged executable.
+
 ## Repository layout
 
 ```text
