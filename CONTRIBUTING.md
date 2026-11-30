@@ -16,6 +16,9 @@ in `tools/` provides the read-only router audit executable.
 npm install
 ```
 
+Keep the Tauri JavaScript packages and their corresponding Rust crates on the
+same major and minor versions when updating dependencies.
+
 ## Develop
 
 ```sh
