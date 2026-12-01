@@ -30,7 +30,7 @@ tools-build:
 
 tools-executable:
 	mkdir -p tools/build
-	cd tools && uv run --locked --group dev python -m PyInstaller --noconfirm --onefile --specpath build --collect-all playwright --add-data "$(CURDIR)/tools/src/g3100_audit/verizon-fios-root-ca.pem:g3100_audit" --name audit-sidecar src/g3100_audit/__main__.py
+	cd tools && uv run --locked --group dev python -m PyInstaller --noconfirm --onefile --noupx --specpath build --collect-all playwright --add-data "$(CURDIR)/tools/src/g3100_audit/verizon-fios-root-ca.pem:g3100_audit" --name audit-sidecar src/g3100_audit/__main__.py
 	mkdir -p src-tauri/binaries
 	cp "tools/dist/audit-sidecar$(SIDECAR_EXT)" "src-tauri/binaries/audit-sidecar-$(HOST_TRIPLE)$(SIDECAR_EXT)"
 

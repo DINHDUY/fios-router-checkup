@@ -50,6 +50,9 @@ jobs:
       - name: Verify dependency versions
         run: node scripts/check-versions.mjs
 
+      - name: Check codesign wrapper
+        run: bash scripts/test-codesign-with-keychain.sh
+
       - name: Install frontend dependencies
         run: npm ci
 

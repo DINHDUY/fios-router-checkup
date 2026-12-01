@@ -40,6 +40,10 @@
     ],
     "externalBin": [
       "binaries/audit-sidecar"
-    ]
+    ],
+    "macOS": {
+      "entitlements": "entitlements.plist",
+      "hardenedRuntime": true
+    }
   }
 }

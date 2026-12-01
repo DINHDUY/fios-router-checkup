@@ -1,0 +1,35 @@
+#!/bin/bash
+# Tauri invokes `codesign` without --keychain unless APPLE_CERTIFICATE is set.
+# Without an explicit keychain, codesign waits forever for a GUI key prompt.
+keychain="${MACOS_KEYCHAIN_PATH:-}"
+args=("$@")
+signing=0
+has_keychain=0
+for arg in "${args[@]}"; do
+  if [[ "$arg" == "-s" || "$arg" == "--sign" ]]; then
+    signing=1
+  elif [[ "$arg" == "--keychain" ]]; then
+    has_keychain=1
+  fi
+done
+if [[ "$signing" -eq 1 && "$has_keychain" -eq 0 && -n "$keychain" ]]; then
+  args=(--keychain "$keychain" "${args[@]}")
+fi
+
+codesign_bin="${CODESIGN_BIN:-/usr/bin/codesign}"
+"$codesign_bin" "${args[@]}" &
+pid=$!
+deadline=$(( $(date +%s) + 600 ))
+while kill -0 "$pid" 2>/dev/null; do
+  if [[ "$(date +%s)" -ge "$deadline" ]]; then
+    echo "codesign timed out after 600s" >&2
+    kill -TERM "$pid" 2>/dev/null || true
+    sleep 2
+    kill -KILL "$pid" 2>/dev/null || true
+    break
+  fi
+  sleep 5
+done
+wait "$pid"
+status=$?
+exit "$status"

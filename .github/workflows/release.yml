@@ -13,6 +13,7 @@ jobs:
   build:
     name: Build ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
     permissions:
       contents: read
       id-token: write
@@ -120,11 +121,20 @@ jobs:
             exit 1
           fi
           echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security create-keychain -p "$RUNNER_TEMP" build.keychain
-          security default-keychain -s build.keychain
-          security unlock-keychain -p "$RUNNER_TEMP" build.keychain
-          security import "$RUNNER_TEMP/certificate.p12" -k build.keychain -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productbuild
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$RUNNER_TEMP" build.keychain
+          keychain_path="$RUNNER_TEMP/build.keychain-db"
+          keychain_password="$RUNNER_TEMP"
+          security create-keychain -p "$keychain_password" "$keychain_path"
+          security set-keychain-settings -lut 21600 "$keychain_path"
+          security unlock-keychain -p "$keychain_password" "$keychain_path"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain_path" -P "$MACOS_CERTIFICATE_PASSWORD" -f pkcs12 -t agg -A -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain_path"
+          security list-keychains -d user -s "$keychain_path"
+          security default-keychain -s "$keychain_path"
+          echo "MACOS_KEYCHAIN_PATH=$keychain_path" >> "$GITHUB_ENV"
+
+          mkdir -p "$RUNNER_TEMP/bin"
+          install -m 755 scripts/codesign-with-keychain "$RUNNER_TEMP/bin/codesign"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Import Windows signing certificate
         if: runner.os == 'Windows'
@@ -140,6 +150,20 @@ jobs:
           [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
           $securePassword = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
           $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $securePassword
+          $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::PersistKeySet
+          $collection = [System.Security.Cryptography.X509Certificates.X509Certificate2Collection]::new()
+          $collection.Import($pfxPath, $securePassword, $flags)
+          foreach ($item in $collection) {
+            $storeName = if ($item.Subject -eq $item.Issuer) { "Root" } else { "CA" }
+            $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName, "CurrentUser")
+            $store.Open("ReadWrite")
+            $store.Add($item)
+            $store.Close()
+          }
+          $publisher = [System.Security.Cryptography.X509Certificates.X509Store]::new("TrustedPublisher", "CurrentUser")
+          $publisher.Open("ReadWrite")
+          $publisher.Add($cert)
+          $publisher.Close()
           "WINDOWS_CERTIFICATE_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build and verify tools executable
@@ -147,7 +171,7 @@ jobs:
         run: |
           cd tools
           uv run --locked --group dev python -m PyInstaller \
-            --noconfirm --onefile --specpath . --collect-all playwright \
+            --noconfirm --onefile --noupx --specpath . --collect-all playwright \
             --add-data "src/g3100_audit/verizon-fios-root-ca.pem:g3100_audit" \
             --name audit-sidecar src/g3100_audit/__main__.py
           triple=$(rustc -vV | sed -n 's/^host: //p')
@@ -155,8 +179,19 @@ jobs:
           if [[ "$RUNNER_OS" == "Windows" ]]; then ext=".exe"; fi
           "./dist/audit-sidecar${ext}" --help
           mkdir -p ../src-tauri/binaries
-          cp "dist/audit-sidecar${ext}" "../src-tauri/binaries/audit-sidecar-${triple}${ext}"
-          test -f "../src-tauri/binaries/audit-sidecar-${triple}${ext}"
+          sidecar="../src-tauri/binaries/audit-sidecar-${triple}${ext}"
+          cp "dist/audit-sidecar${ext}" "$sidecar"
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            # PyInstaller's ad-hoc signature makes codesign hang on "replacing existing signature".
+            if codesign -d "$sidecar" >/dev/null 2>&1; then
+              codesign --remove-signature "$sidecar"
+            fi
+            xattr -cr "$sidecar"
+            tmp="${sidecar}.unsigned"
+            cp "$sidecar" "$tmp"
+            mv "$tmp" "$sidecar"
+          fi
+          test -f "$sidecar"
 
       - name: Run Rust tests
         shell: bash
@@ -166,7 +201,10 @@ jobs:
           cargo check
 
       - name: Build installers
+        timeout-minutes: 75
         env:
+          APPLE_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
@@ -206,19 +244,31 @@ jobs:
           }
 
       - name: Verify platform signatures
+        timeout-minutes: 40
         shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          set -e
+          set -euo pipefail
           if [[ "$RUNNER_OS" == "macOS" ]]; then
             for app in src-tauri/target/release/bundle/macos/*.app; do
               codesign --verify --deep --strict "$app"
+              xcrun stapler validate "$app"
             done
+            # Tauri notarizes the app, not the DMG. Submit the DMG so stapling can succeed.
             for dmg in src-tauri/target/release/bundle/dmg/*.dmg; do
+              xcrun notarytool submit "$dmg" \
+                --apple-id "$APPLE_ID" \
+                --password "$APPLE_PASSWORD" \
+                --team-id "$APPLE_TEAM_ID" \
+                --wait
               xcrun stapler staple "$dmg"
               xcrun stapler validate "$dmg"
             done
           elif [[ "$RUNNER_OS" == "Windows" ]]; then
-            pwsh -NoProfile -Command 'Get-ChildItem src-tauri/target/release/bundle/msi,src-tauri/target/release/bundle/nsis -File -ErrorAction SilentlyContinue | ForEach-Object { $signature=(Get-AuthenticodeSignature $_.FullName); if($signature.Status -ne "Valid"){throw "$($_.Name): $($signature.Status)"}}'
+            pwsh -NoProfile -File "$GITHUB_WORKSPACE/scripts/verify-windows-authenticode.ps1"
           fi
 
       - name: Generate SHA-256 checksums
