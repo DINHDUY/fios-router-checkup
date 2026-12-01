@@ -150,10 +150,10 @@ jobs:
           [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
           $securePassword = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
           $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $securePassword
-          $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::PersistKeySet
           $collection = [System.Security.Cryptography.X509Certificates.X509Certificate2Collection]::new()
-          $collection.Import($pfxPath, $securePassword, $flags)
+          $collection.Import($pfxPath, $securePassword)
           foreach ($item in $collection) {
+            if ($item.Thumbprint -eq $cert.Thumbprint) { continue }
             $storeName = if ($item.Subject -eq $item.Issuer) { "Root" } else { "CA" }
             $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName, "CurrentUser")
             $store.Open("ReadWrite")
