@@ -244,6 +244,8 @@ jobs:
           }
 
       - name: Verify platform signatures
+        # Re-enable Windows verification after configuring a publicly trusted certificate.
+        if: runner.os != 'Windows'
         timeout-minutes: 40
         shell: bash
         env:
