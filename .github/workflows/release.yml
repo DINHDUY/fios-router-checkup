@@ -253,11 +253,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$RUNNER_OS" == "macOS" ]]; then
-            for app in src-tauri/target/release/bundle/macos/*.app; do
-              codesign --verify --deep --strict "$app"
-              xcrun stapler validate "$app"
-            done
-            # Tauri notarizes the app, not the DMG. Submit the DMG so stapling can succeed.
+            # Tauri cleans the .app after bundling the DMG, so only the DMG is verified here.
             for dmg in src-tauri/target/release/bundle/dmg/*.dmg; do
               xcrun notarytool submit "$dmg" \
                 --apple-id "$APPLE_ID" \
