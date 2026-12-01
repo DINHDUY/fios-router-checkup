@@ -151,7 +151,7 @@ jobs:
           $securePassword = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
           $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $securePassword
           $collection = [System.Security.Cryptography.X509Certificates.X509Certificate2Collection]::new()
-          $collection.Import($pfxPath, $securePassword)
+          $collection.Import($pfxPath, $env:WINDOWS_CERTIFICATE_PASSWORD, [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet)
           foreach ($item in $collection) {
             if ($item.Thumbprint -eq $cert.Thumbprint) { continue }
             $storeName = if ($item.Subject -eq $item.Issuer) { "Root" } else { "CA" }
